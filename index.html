@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>選擇困難拯救者 - 現代化極致轉盤網頁</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- Google Fonts & Font Awesome Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Canvas Confetti Library -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+</head>
+<body class="light-theme">
+
+  <!-- 背景漂浮光暈裝飾元素 -->
+  <div class="bg-shape shape-1"></div>
+  <div class="bg-shape shape-2"></div>
+  <div class="bg-shape shape-3"></div>
+
+  <!-- 頂部導覽列 -->
+  <header class="navbar">
+    <div class="nav-brand">
+      <div class="brand-icon"><i class="fa-solid fa-compass-drafting"></i></div>
+      <span>Decision Master</span>
+    </div>
+    <div class="nav-controls">
+      <button id="themeToggle" class="icon-btn" title="切換深色/淺色模式">
+        <i class="fa-solid fa-moon"></i>
+      </button>
+      <button id="historyModalBtn" class="icon-btn" title="歷史紀錄">
+        <i class="fa-solid fa-clock-rotate-left"></i>
+      </button>
+      <button id="statsModalBtn" class="icon-btn" title="數據統計">
+        <i class="fa-solid fa-chart-pie"></i>
+      </button>
+    </div>
+  </header>
+
+  <main class="app-layout">
+    <!-- 左側：大型轉盤區 (桌機 4:6 比列) -->
+    <section class="wheel-section">
+      <div class="wheel-outer-card glass-card">
+        <div class="wheel-header">
+          <h2><i class="fa-solid fa-circle-notch fa-spin-pulse"></i> 幸運大輪盤</h2>
+          <span class="active-count-badge" id="activeCountBadge">0 個選項生效中</span>
+        </div>
+
+        <div class="wheel-stage">
+          <!-- 刻度圈與發光外環 -->
+          <div class="wheel-ring-ticks"></div>
+          
+          <!-- 金色固定指針 (位於右側) -->
+          <div class="golden-pointer" id="pointer">
+            <div class="pointer-arrow"></div>
+            <div class="pointer-gem"></div>
+          </div>
+
+          <!-- Canvas 圓形轉盤 -->
+          <div class="canvas-wrapper">
+            <canvas id="wheelCanvas" width="520" height="520"></canvas>
+            
+            <!-- 中間浮動 START 按鈕 -->
+            <button id="spinBtn" class="start-btn pulse-glow">
+              <span class="btn-text">START</span>
+              <span class="btn-subtext">開始旋轉</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 快速控制條 -->
+        <div class="quick-wheel-actions">
+          <button id="shuffleBtn" class="pill-btn"><i class="fa-solid fa-shuffle"></i> 隨機排序</button>
+          <button id="resetWheelBtn" class="pill-btn"><i class="fa-solid fa-rotate-right"></i> 重置角度</button>
+          <button id="clearAllBtn" class="pill-btn danger"><i class="fa-solid fa-trash-can"></i> 一鍵清空</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 右側：控制面板區 -->
+    <section class="control-section">
+      
+      <!-- 1. 新增與搜尋選項 -->
+      <div class="panel-card glass-card">
+        <div class="panel-header">
+          <h3><i class="fa-solid fa-plus-minus"></i> 管理選項列表</h3>
+          <div class="import-export-group">
+            <button id="exportJsonBtn" class="sm-btn" title="匯出 JSON"><i class="fa-solid fa-download"></i> 匯出</button>
+            <button id="importJsonBtn" class="sm-btn" title="匯入 JSON"><i class="fa-solid fa-upload"></i> 匯入</button>
+            <input type="file" id="jsonFileInput" accept=".json" style="display:none;">
+          </div>
+        </div>
+
+        <div class="input-action-row">
+          <div class="input-field-wrapper">
+            <i class="fa-solid fa-utensils input-icon"></i>
+            <input type="text" id="optionInput" placeholder="輸入選項（例如：牛肉麵）按下 Enter" autocomplete="off" />
+          </div>
+          <button id="addOptionBtn" class="primary-btn"><i class="fa-solid fa-plus"></i> 新增</button>
+        </div>
+
+        <div class="search-filter-row">
+          <div class="search-field-wrapper">
+            <i class="fa-solid fa-magnifying-glass search-icon"></i>
+            <input type="text" id="searchInput" placeholder="搜尋選項..." />
+          </div>
+        </div>
+
+        <!-- 選項列表 CONTAINER (支援拖曳、修改、刪除、收藏) -->
+        <div class="options-list-container" id="optionsList">
+          <!-- 動態渲染選項卡片 -->
+        </div>
+      </div>
+
+      <!-- 2. 分類篩選與快速範例 -->
+      <div class="panel-card glass-card">
+        <div class="panel-header">
+          <h3><i class="fa-solid fa-layer-group"></i> 今日美食分類靈感</h3>
+        </div>
+        <div class="category-grid">
+          <button class="cat-chip" data-cat="noodles"><span class="emoji">🍜</span> 麵類</button>
+          <button class="cat-chip" data-cat="japanese"><span class="emoji">🍱</span> 日式</button>
+          <button class="cat-chip" data-cat="fried"><span class="emoji">🍗</span> 炸物</button>
+          <button class="cat-chip" data-cat="bbq"><span class="emoji">🥩</span> 燒肉</button>
+          <button class="cat-chip" data-cat="dessert"><span class="emoji">🍰</span> 甜點</button>
+          <button class="cat-chip" data-cat="coffee"><span class="emoji">☕</span> 咖啡</button>
+        </div>
+      </div>
+
+      <!-- 3. 模擬價格篩選區 -->
+      <div class="panel-card glass-card">
+        <div class="panel-header">
+          <h3><i class="fa-solid fa-coins"></i> 預算價格篩選</h3>
+        </div>
+        <div class="price-radio-group" id="priceRadioGroup">
+          <label class="price-pill active"><input type="radio" name="priceFilter" value="all" checked> 不限</label>
+          <label class="price-pill"><input type="radio" name="priceFilter" value="100"> $100以下</label>
+          <label class="price-pill"><input type="radio" name="priceFilter" value="100-300"> $100-$300</label>
+          <label class="price-pill"><input type="radio" name="priceFilter" value="300-600"> $300-$600</label>
+          <label class="price-pill"><input type="radio" name="priceFilter" value="600"> $600以上</label>
+        </div>
+      </div>
+
+      <!-- 4. 熱門排行 (模擬) -->
+      <div class="panel-card glass-card">
+        <div class="panel-header">
+          <h3><i class="fa-solid fa-fire-flame-curved fire-icon"></i> 🔥 今日熱門選擇</h3>
+          <span class="sub-tip">點擊快速加入</span>
+        </div>
+        <div class="hot-rank-list" id="hotRankList">
+          <!-- 動態呈現熱門排行 -->
+        </div>
+      </div>
+
+      <!-- 5. 收藏的常用選項 -->
+      <div class="panel-card glass-card">
+        <div class="panel-header">
+          <h3><i class="fa-solid fa-star star-icon"></i> ⭐ 常用收藏庫</h3>
+        </div>
+        <div class="favorites-flex" id="favoritesContainer">
+          <!-- 動態呈現收藏 -->
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- 結果中獎視窗 Modal -->
+  <div id="resultModal" class="modal-overlay hidden">
+    <div class="modal-card glass-modal scale-in">
+      <div class="modal-confetti-badge">🎉 恭喜！</div>
+      <h3 class="modal-title">今天就吃：</h3>
+      <div class="modal-winner-box" id="modalWinnerName">🍣 壽司</div>
+      <div class="modal-winner-meta" id="modalWinnerMeta">價格: $280 | 分類: 日式</div>
+      <div class="modal-actions">
+        <button id="reSpinBtn" class="secondary-btn"><i class="fa-solid fa-rotate"></i> 再轉一次</button>
+        <button id="confirmResultBtn" class="primary-btn"><i class="fa-solid fa-check"></i> 確認選擇</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 歷史紀錄 Modal -->
+  <div id="historyModal" class="modal-overlay hidden">
+    <div class="modal-card glass-modal">
+      <div class="modal-header-row">
+        <h3><i class="fa-solid fa-clock-rotate-left"></i> 抽籤歷史紀錄</h3>
+        <button class="close-modal-btn" data-close="historyModal">&times;</button>
+      </div>
+      <ul class="history-list" id="historyListContainer"></ul>
+      <button id="clearHistoryBtn" class="pill-btn danger" style="margin-top: 15px;"><i class="fa-solid fa-trash"></i> 清空歷史</button>
+    </div>
+  </div>
+
+  <!-- 統計圖表 Modal -->
+  <div id="statsModal" class="modal-overlay hidden">
+    <div class="modal-card glass-modal">
+      <div class="modal-header-row">
+        <h3><i class="fa-solid fa-chart-pie"></i> 抽取統計與機率</h3>
+        <button class="close-modal-btn" data-close="statsModal">&times;</button>
+      </div>
+      <div class="stats-summary-box" id="statsSummaryContent">
+        <!-- 統計長條與機率分析 -->
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
